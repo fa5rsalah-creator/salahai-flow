@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SalahAI Flow — استوديو إنشاء الفيديو بالذكاء الاصطناعي</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #121216;
+      --panel-2: #18181f;
+      --border: #272733;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #7c3aed;
+      --accent-2: #06b6d4;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: radial-gradient(circle at top right, rgba(124,58,237,.14), transparent 35%),
+                  radial-gradient(circle at bottom left, rgba(6,182,212,.10), transparent 35%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(18,18,22,.85);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+    }
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    button, select, input, textarea {
+      font-family: inherit;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: .18s ease;
+    }
+    button:hover { border-color: #3f3f52; transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #5b21b6);
+      border-color: transparent;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-ghost { background: transparent; }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(18,18,22,.92);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card h2 {
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    textarea, input, select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+    textarea { min-height: 92px; resize: vertical; line-height: 1.5; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .toggle-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+
+    .stage {
+      background: #050507;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      min-height: 360px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+      padding: 16px;
+      text-align: center;
+    }
+    .stage video {
+      max-width: 100%;
+      max-height: 460px;
+      border-radius: 10px;
+      background: #000;
+    }
+    .stage-placeholder { color: var(--muted); max-width: 440px; line-height: 1.7; font-size: 14px; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(16,185,129,.12);
+      color: var(--success);
+      border: 1px solid rgba(16,185,129,.28);
+    }
+    .status-pill.demo {
+      background: rgba(124,58,237,.14);
+      color: #c4b5fd;
+      border-color: rgba(124,58,237,.35);
+    }
+
+    .timeline {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .scene-card {
+      min-width: 220px;
+      max-width: 240px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .scene-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(124,58,237,.35); }
+    .scene-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+    .scene-text { font-size: 12px; line-height: 1.5; color: var(--text); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .scene-actions { display: flex; gap: 6px; margin-top: auto; }
+    .scene-actions button { flex: 1; padding: 6px 8px; font-size: 11px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.72);
+      display: none;
+      place-items: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+      background: rgba(255,255,255,.03);
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-badge">SF</div>
+      <span>SalahAI Flow</span>
+      <span id="modeBadge" class="status-pill demo">وضع التجربة (Demo)</span>
+    </div>
+    <div class="header-actions">
+      <button onclick="openModal()">ربط Colab / API</button>
+      <button onclick="exportProject()">تصدير JSON</button>
+      <button id="langBtn" onclick="toggleLang()">EN</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Controls -->
+    <section class="card">
+      <h2>
+        <span data-ar="إعدادات المشهد" data-en="Scene Prompt">إعدادات المشهد</span>
+        <button class="btn-ghost" onclick="enhancePrompt()" style="padding:4px 8px;font-size:11px;color:#c4b5fd;">✨ تحسين البرومبت</button>
+      </h2>
+
+      <div>
+        <label data-ar="وصف المشهد (عربي أو إنجليزي)" data-en="Scene description">وصف المشهد (عربي أو إنجليزي)</label>
+        <textarea id="promptInput" placeholder="مثال: رجل بملابس عربية تقليدية يمشي في سوق عربي قديم ويسلم على صديقه بابتسامة..."></textarea>
+      </div>
+
+      <div>
+        <label data-ar="النص المنطوق (لتحريك الشفاه والصوت)" data-en="Spoken dialogue (Lip-Sync)">النص المنطوق (لتحريك الشفاه والصوت)</label>
+        <textarea id="dialogueInput" style="min-height:66px;" placeholder="مثال: أهلاً بيك في موقع صلاح لإنشاء الفيديوهات!"></textarea>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label data-ar="الأبعاد" data-en="Aspect Ratio">الأبعاد</label>
+          <select id="ratioSelect">
+            <option value="16:9">16:9 (YouTube)</option>
+            <option value="9:16">9:16 (Reels / Shorts)</option>
+            <option value="1:1">1:1 (Square)</option>
+          </select>
+        </div>
+        <div>
+          <label data-ar="المدة" data-en="Duration">المدة</label>
+          <select id="durationSelect">
+            <option value="5">5 ثوانٍ</option>
+            <option value="8" selected>8 ثوانٍ</option>
+            <option value="10">10 ثوانٍ</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <span data-ar="تفعيل تحريك الشفاه مع الصوت (Lip-Sync)" data-en="Enable Lip-Sync">تفعيل تحريك الشفاه مع الصوت (Lip-Sync)</span>
+        <input type="checkbox" id="lipSyncCheck" checked />
+      </div>
+
+      <div class="grid-2">
+        <button class="btn-primary" onclick="generateScene()">🎬 توليد المشهد</button>
+        <button onclick="addScene()">➕ إضافة للخط الزمني</button>
+      </div>
+
+      <div id="logBox" class="note">جاهز لإنشاء المشهد. اربط رابط Google Colab من الأعلى لتوليد فيديو حقيقي بالصوت.</div>
+    </section>
+
+    <!-- Preview + Timeline -->
+    <section style="display:flex;flex-direction:column;gap:16px;">
+      <div class="card">
+        <h2>
+          <span data-ar="معاينة الفيديو" data-en="Video Preview">معاينة الفيديو</span>
+          <span id="previewMeta" style="font-weight:400;font-size:12px;">16:9 • 8s</span>
+        </h2>
+        <div class="stage" id="stage">
+          <div class="stage-placeholder">
+            اكتب وصف المشهد والنص المنطوق واضغط <b>"توليد المشهد"</b>.<br />
+            في وضع التجربة سيتم حفظ المشهد وتجهيزه للخط الزمني، وعند ربط سيرفر <b>Google Colab</b> سيظهر الفيديو الحقيقي هنا مباشرة.
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span data-ar="الخط الزمني للمشاهد (Storyboard)" data-en="Storyboard Timeline">الخط الزمني للمشاهد (Storyboard)</span>
+          <span id="sceneCount" style="font-weight:400;font-size:12px;">0 مشاهد</span>
+        </h2>
+        <div class="timeline" id="timeline"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- API Modal -->
+  <div class="modal-backdrop" id="apiModal">
+    <div class="modal">
+      <h2 style="font-size:16px;color:var(--text);">ربط سيرفر Google Colab (مجاني)</h2>
+      <div>
+        <label>رابط الـ API (من ngrok أو Cloudflare Tunnel)</label>
+        <input id="apiUrlInput" placeholder="https://xxxx-xx-xx.ngrok-free.app" />
+      </div>
+      <div class="note">
+        عند إدخال رابط سيرفر Google Colab، سيقوم الموقع بإرسال طلب <code>POST /generate</code> يحتوي على:
+        <code>prompt</code>, <code>dialogue</code>, <code>aspect_ratio</code>, <code>duration</code>, <code>lip_sync</code>، وينتظر رجوع <code>{ "video_url": "..." }</code>.
+      </div>
+      <div class="grid-2">
+        <button class="btn-primary" onclick="saveApiUrl()">حفظ وتفعيل</button>
+        <button onclick="closeModal()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let scenes = JSON.parse(localStorage.getItem("salahai_scenes") || "[]");
+    let apiUrl = localStorage.getItem("salahai_api_url") || "";
+    let activeId = null;
+    let isArabic = true;
+
+    function updateBadge() {
+      const badge = document.getElementById("modeBadge");
+      if (apiUrl) {
+        badge.textContent = "متصل بـ Colab API";
+        badge.classList.remove("demo");
+      } else {
+        badge.textContent = "وضع التجربة (Demo)";
+        badge.classList.add("demo");
+      }
+    }
+
+    function openModal() {
+      document.getElementById("apiUrlInput").value = api
