@@ -362,4 +362,180 @@
     }
 
     function openModal() {
-      document.getElementById("apiUrlInput").value = api
+      document.getElementById("apiUrlInput").value = apiUrl;
+      document.getElementById("apiModal").classList.add("open");
+    }
+    function closeModal() {
+      document.getElementById("apiModal").classList.remove("open");
+    }
+    function saveApiUrl() {
+      apiUrl = document.getElementById("apiUrlInput").value.trim().replace(/\/+$/, "");
+      localStorage.setItem("salahai_api_url", apiUrl);
+      updateBadge();
+      closeModal();
+      setLog(apiUrl ? "تم حفظ رابط Colab بنجاح." : "تم التحويل إلى وضع التجربة (Demo).");
+    }
+
+    function setLog(msg) {
+      document.getElementById("logBox").textContent = msg;
+    }
+
+    function enhancePrompt() {
+      const input = document.getElementById("promptInput");
+      const val = input.value.trim();
+      if (!val) {
+        setLog("اكتب وصف المشهد أولاً ثم اضغط تحسين البرومبت.");
+        return;
+      }
+      input.value = `${val} — Cinematic ultra-realistic 4K shot, natural lighting, smooth camera movement, expressive facial details, realistic lip movement synchronized with speech, shallow depth of field.`;
+      setLog("تم تحسين البرومبت بصيغة سينمائية احترافية.");
+    }
+
+    function collectScene() {
+      return {
+        id: Date.now(),
+        prompt: document.getElementById("promptInput").value.trim(),
+        dialogue: document.getElementById("dialogueInput").value.trim(),
+        aspect_ratio: document.getElementById("ratioSelect").value,
+        duration: Number(document.getElementById("durationSelect").value),
+        lip_sync: document.getElementById("lipSyncCheck").checked,
+        video_url: ""
+      };
+    }
+
+    function addScene() {
+      const scene = collectScene();
+      if (!scene.prompt) {
+        setLog("من فضلك اكتب وصف المشهد أولاً.");
+        return;
+      }
+      scenes.push(scene);
+      activeId = scene.id;
+      saveScenes();
+      renderTimeline();
+      setLog("تمت إضافة المشهد إلى الخط الزمني.");
+    }
+
+    async function generateScene() {
+      const scene = collectScene();
+      if (!scene.prompt) {
+        setLog("من فضلك اكتب وصف المشهد أولاً.");
+        return;
+      }
+      document.getElementById("previewMeta").textContent = `${scene.aspect_ratio} • ${scene.duration}s`;
+
+      if (!apiUrl) {
+        scenes.push(scene);
+        activeId = scene.id;
+        saveScenes();
+        renderTimeline();
+        document.getElementById("stage").innerHTML = `
+          <div class="stage-placeholder">
+            <b style="color:#c4b5fd;">تم تجهيز المشهد في وضع التجربة</b><br/>
+            <span>${escapeHtml(scene.prompt)}</span><br/><br/>
+            ${scene.dialogue ? `<div>الحوار: <b>"${escapeHtml(scene.dialogue)}"</b></div>` : ""}
+            <div style="margin-top:10px;font-size:12px;">اربط رابط <b>Google Colab</b> من الأعلى لتوليد الفيديو والصوت الحقيقي.</div>
+          </div>`;
+        setLog("تمت المحاكاة في وضع التجربة وإضافة المشهد للخط الزمني.");
+        return;
+      }
+
+      setLog("جاري إرسال الطلب إلى سيرفر Google Colab... يرجى الانتظار.");
+      document.getElementById("stage").innerHTML = `<div class="stage-placeholder">⏳ جاري توليد الفيديو والصوت على كارت الشاشة...</div>`;
+      try {
+        const res = await fetch(`${apiUrl}/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(scene)
+        });
+        const data = await res.json();
+        if (!data.video_url) throw new Error("لم يتم استلام رابط فيديو من السيرفر.");
+        scene.video_url = data.video_url;
+        scenes.push(scene);
+        activeId = scene.id;
+        saveScenes();
+        renderTimeline();
+        showVideo(scene.video_url);
+        setLog("تم توليد الفيديو بنجاح!");
+      } catch (err) {
+        setLog("حدث خطأ أثناء الاتصال بالسيرفر: " + err.message);
+        document.getElementById("stage").innerHTML = `<div class="stage-placeholder" style="color:#fca5a5;">فشل الاتصال بسيرفر Colab. تأكد أن النوتبوك يعمل وأن الرابط صحيح.</div>`;
+      }
+    }
+
+    function showVideo(url) {
+      document.getElementById("stage").innerHTML = `<video src="${url}" controls autoplay loop></video>`;
+    }
+
+    function renderTimeline() {
+      const box = document.getElementById("timeline");
+      document.getElementById("sceneCount").textContent = `${scenes.length} مشاهد`;
+      if (!scenes.length) {
+        box.innerHTML = `<div style="color:var(--muted);font-size:13px;">لا توجد مشاهد بعد.</div>`;
+        return;
+      }
+      box.innerHTML = scenes.map((s, idx) => `
+        <div class="scene-card ${s.id === activeId ? "active" : ""}">
+          <div class="scene-head">
+            <span>مشهد ${idx + 1}</span>
+            <span>${s.aspect_ratio} • ${s.duration}s</span>
+          </div>
+          <div class="scene-text">${escapeHtml(s.prompt)}</div>
+          <div class="scene-actions">
+            <button onclick="loadScene(${s.id})">تحميل</button>
+            <button onclick="deleteScene(${s.id})" style="color:#fca5a5;">حذف</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function loadScene(id) {
+      const s = scenes.find(x => x.id === id);
+      if (!s) return;
+      activeId = id;
+      document.getElementById("promptInput").value = s.prompt;
+      document.getElementById("dialogueInput").value = s.dialogue;
+      document.getElementById("ratioSelect").value = s.aspect_ratio;
+      document.getElementById("durationSelect").value = s.duration;
+      document.getElementById("lipSyncCheck").checked = s.lip_sync;
+      if (s.video_url) showVideo(s.video_url);
+      renderTimeline();
+    }
+
+    function deleteScene(id) {
+      scenes = scenes.filter(x => x.id !== id);
+      saveScenes();
+      renderTimeline();
+    }
+
+    function saveScenes() {
+      localStorage.setItem("salahai_scenes", JSON.stringify(scenes));
+    }
+
+    function exportProject() {
+      const blob = new Blob([JSON.stringify({ project: "SalahAI Flow", scenes }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "salahai-flow-project.json";
+      a.click();
+    }
+
+    function toggleLang() {
+      isArabic = !isArabic;
+      document.documentElement.dir = isArabic ? "rtl" : "ltr";
+      document.documentElement.lang = isArabic ? "ar" : "en";
+      document.getElementById("langBtn").textContent = isArabic ? "EN" : "AR";
+      document.querySelectorAll("[data-ar]").forEach(el => {
+        el.textContent = isArabic ? el.dataset.ar : el.dataset.en;
+      });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    updateBadge();
+    renderTimeline();
+  </script>
+</body>
+</html>
